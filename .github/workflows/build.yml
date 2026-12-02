@@ -1,15 +1,18 @@
-name: Build APK
+name: Build APK dari zip
 
 on:
+  workflow_dispatch:
   push:
     branches: [main, master]
-  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Ekstrak zip
+        run: unzip -q MP3Glass.zip
 
       - uses: actions/setup-java@v4
         with:
@@ -21,9 +24,10 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build debug APK
+        working-directory: MP3Glass
         run: gradle assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
           name: MP3Glass-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: MP3Glass/app/build/outputs/apk/debug/*.apk
