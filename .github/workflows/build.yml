@@ -1,18 +1,18 @@
-name: Build APK dari zip
+name: Build APK
 
 on:
-  workflow_dispatch:
   push:
     branches: [main, master]
+  workflow_dispatch:
+
+env:
+  SPOTIFY_CLIENT_ID: 27ebf0d2ee7645058347c75027cd96cb
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Ekstrak zip
-        run: unzip -q MP3Glass.zip
 
       - uses: actions/setup-java@v4
         with:
@@ -23,11 +23,21 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build debug APK
-        working-directory: MP3Glass
-        run: gradle assembleDebug --stacktrace
+      - name: Unzip project
+        run: unzip -q MP3Glass.zip -d src
+
+      - name: Add Spotify SDK and Client ID
+        run: |
+          mkdir -p src/MP3Glass/app/libs
+          cp spotify-app-remote*.aar src/MP3Glass/app/libs/ || echo "no aar found"
+          sed -i "s/SPOTIFY_CLIENT_ID = \"\"/SPOTIFY_CLIENT_ID = \"$SPOTIFY_CLIENT_ID\"/" \
+            src/MP3Glass/app/src/main/java/com/example/mp3glass/SpotifyBridge.kt
+
+      - name: Build release APK
+        working-directory: src/MP3Glass
+        run: gradle assembleRelease --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MP3Glass-debug-apk
-          path: MP3Glass/app/build/outputs/apk/debug/*.apk
+          name: MP3Glass-release-apk
+          path: src/MP3Glass/app/build/outputs/apk/release/*.apk
